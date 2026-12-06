@@ -1,0 +1,329 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>WILDCRAFT</title><style>
+*{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none}
+body{background:#07110b;color:#f3ecd2;font:16px Georgia,serif;overflow:hidden;touch-action:none}
+canvas{position:fixed;inset:0;display:block}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;gap:10px;padding:16px;background:radial-gradient(#245a36,#07110b);z-index:5;text-align:center}
+.ov.h{display:none}
+h1{font-size:min(13vw,88px);letter-spacing:.1em;background:linear-gradient(#fff0b0,#e39a2f 55%,#8a3f12);-webkit-background-clip:text;background-clip:text;color:transparent;animation:g 3s ease-in-out infinite alternate}
+@keyframes g{to{filter:drop-shadow(0 0 16px #ffb347)}}
+@media(prefers-reduced-motion:reduce){h1{animation:none}}
+button{font:inherit;color:#2a1a08;background:linear-gradient(#f6d88a,#c98d34);border:2px solid #5b3a12;border-radius:10px;padding:9px 20px;min-width:230px;cursor:pointer;box-shadow:0 3px #5b3a12}
+button:active{transform:translateY(2px)}button:disabled{opacity:.4}button:focus-visible{outline:3px solid #fff}select{font:inherit;padding:8px;border-radius:8px;min-width:230px}#ch{z-index:6;justify-content:flex-start;align-items:stretch;text-align:left}#cb{display:flex;gap:8px;padding:8px;align-items:center}#cc{display:flex;gap:12px;flex-wrap:wrap;padding:8px}.cl{flex:1;min-width:240px;background:#1b140e;border:2px solid #6b5a3a;border-radius:10px;padding:10px}.rw{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:3px 0}.rw button{min-width:0;padding:2px 10px}#cx{min-width:0;padding:4px 12px}
+#cr{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#1b140ef2;border:2px solid #c98d34;border-radius:12px;padding:12px;display:none;flex-direction:column;gap:6px;z-index:4;max-width:96vw;max-height:92vh;overflow:auto}
+#cr button{text-align:left;font-size:14px;padding:6px 12px;min-width:0}
+#tc{position:fixed;right:10px;bottom:70px;display:none;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-end;max-height:calc(100vh - 80px);gap:8px;z-index:3}
+#tc button{min-width:0;width:54px;height:54px;border-radius:50%;font-size:22px;padding:0}
+</style></head><body><canvas id="c"></canvas>
+<div class="ov" id="mn"><h1>WILDCRAFT</h1><p data-k="tag"></p>
+<button id="bc" data-k="cont"></button><button id="bn" data-k="nw"></button><button id="bs" data-k="shop"></button><select id="ls"></select>
+<label><span data-k="mus"></span> <input type="range" id="vm" min="0" max="1" step=".05" value=".5"></label>
+<label><span data-k="sfx"></span> <input type="range" id="vs" min="0" max="1" step=".05" value=".6"></label>
+<button id="bx" data-k="exp"></button><button id="bi" data-k="imp"></button><input type="file" id="bf" accept=".json,application/json" style="display:none"><small id="mm"></small>
+<small data-k="help" style="max-width:560px;opacity:.8"></small></div>
+<div id="cr"></div>
+<div id="tc"><button id="ta">⚔</button><button id="te">🍖</button><button id="tk">🔨</button><button id="tb">🧱</button><button id="tt">🐾</button><button id="ti">🎒</button><button id="tm">☰</button></div>
+<script>addEventListener('error',e=>{let b=document.getElementById('er');if(!b){b=document.createElement('pre');b.id='er';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b00020;color:#fff;font:12px monospace;padding:6px;white-space:pre-wrap;margin:0';document.body.appendChild(b)}b.textContent+=(e.message||'error')+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+')\n'})</script>
+<script>
+/* WILDCRAFT locales. Fields are separated by | in the order of KEY_M / KEY_S; the last fields are biome names (11) and rarity names (5). */
+const KEY_M='tag|cont|nw|mus|sfx|ovr|help|wood|stone|iron|berry|fiber|meat|axe|pick|sword|wall|fire|lv|dead|cr|pk|up|day|night|hide|crys|arm|csw|shop|disc|all|floor|door|boss|bspawn|bn'.split('|');
+const KEY_S='shop|all|free|c|g|sp|r|l|q|buy|own|nw|low|soon|test|once|ok|bonus'.split('|');
+const LOC={
+de:{n:'Deutsch',
+m:`Überlebe. Baue. Erkunde.|Weiter|Neue Welt|Musik|Geräusche|Neue Welt starten? Dein aktueller Spielstand wird ersetzt.|WASD — gehen, Shift — rennen · Leertaste / LMT — schlagen, sammeln, trinken · F — essen · C — Handwerk (1–0) · B / RMT — platzieren · Q — Wand, Lagerfeuer, Boden, Tür · I — Inventar · T — zähmen · M — Ton · Esc — Menü|Holz|Stein|Eisen|Beeren|Fasern|Fleisch|Axt|Spitzhacke|Schwert|Wand|Lagerfeuer|Lv|Du bist gestorben und im Lager aufgewacht|Handwerk|Du brauchst eine Spitzhacke|Level-up!|Tag|Nacht|Fell|Kristall|Jacke|Kristallschwert|Shop|Neues Biom (+20 Münzen): |Alle Biome entdeckt! +25 Wild Gems|Boden|Tür|Ruinenwächter besiegt! +10 Wild Gems|Der Ruinenwächter erwacht!|Ruinenwächter|Ozean|Wald|Wüste|Schnee|Sumpf|Dunkler Wald|Küste|Dschungel|Vulkanland|Kristallhöhlen|Alte Ruinen`,
+s:`Shop|Alle|Gratis|Für Wild Coins|Für Wild Gems|Sonderangebote|Selten|Legendär|Suche|Kaufen|Gekauft|Erstelle zuerst eine Welt|Nicht genug|Zahlung nicht angebunden|TESTMODUS: Es wird kein Geld abgebucht|einmal pro Spielstand|Fertig! Gegenstände hinzugefügt|Bonus|Gewöhnlich|Ungewöhnlich|Selten|Episch|Legendär`},
+fr:{n:'Français',
+m:`Survis. Construis. Explore.|Continuer|Nouveau monde|Musique|Sons|Commencer un nouveau monde ? Votre sauvegarde actuelle sera remplacée.|WASD — se déplacer, Maj — courir · Espace / clic gauche — frapper, récolter, boire · F — manger · C — fabrication (1–0) · B / clic droit — poser · Q — mur, feu de camp, sol, porte · I — inventaire · T — apprivoiser · M — son · Échap — menu|Bois|Pierre|Fer|Baies|Fibre|Viande|Hache|Pioche|Épée|Mur|Feu de camp|Niv.|Vous êtes mort et vous vous réveillez au camp|Fabrication|Il vous faut une pioche|Niveau supérieur !|Jour|Nuit|Peau|Cristal|Veste|Épée de cristal|Boutique|Nouveau biome (+20 pièces) : |Tous les biomes découverts ! +25 Wild Gems|Sol|Porte|Gardien des ruines vaincu ! +10 Wild Gems|Le Gardien des ruines s'éveille !|Gardien des ruines|Océan|Forêt|Désert|Neige|Marais|Forêt sombre|Côte|Jungle|Terres volcaniques|Grottes de cristal|Ruines antiques`,
+s:`Boutique|Tout|Gratuit|Avec Wild Coins|Avec Wild Gems|Offres spéciales|Rares|Légendaires|Rechercher|Acheter|Acheté|Créez d'abord un monde|Pas assez|Paiement non connecté|MODE TEST : aucun argent n'est débité|une fois par sauvegarde|Terminé ! Objets ajoutés|bonus|Commun|Peu commun|Rare|Épique|Légendaire`},
+es:{n:'Español',
+m:`Sobrevive. Construye. Explora.|Continuar|Mundo nuevo|Música|Sonidos|¿Empezar un mundo nuevo? Se reemplazará tu partida guardada.|WASD — moverse, Shift — correr · Espacio / clic izq. — golpear, recolectar, beber · F — comer · C — fabricar (1–0) · B / clic der. — colocar · Q — muro, hoguera, suelo, puerta · I — inventario · T — domar · M — sonido · Esc — menú|Madera|Piedra|Hierro|Bayas|Fibra|Carne|Hacha|Pico|Espada|Muro|Hoguera|Nv.|Moriste y despertaste en el campamento|Fabricación|Necesitas un pico|¡Subes de nivel!|Día|Noche|Piel|Cristal|Chaqueta|Espada de cristal|Tienda|Bioma nuevo (+20 monedas): |¡Todos los biomas descubiertos! +25 Wild Gems|Suelo|Puerta|¡Guardián de las ruinas derrotado! +10 Wild Gems|¡El Guardián de las ruinas despierta!|Guardián de las ruinas|Océano|Bosque|Desierto|Nieve|Pantano|Bosque oscuro|Costa|Jungla|Tierras volcánicas|Cuevas de cristal|Ruinas antiguas`,
+s:`Tienda|Todos|Gratis|Con Wild Coins|Con Wild Gems|Ofertas especiales|Raros|Legendarios|Buscar|Comprar|Comprado|Crea un mundo primero|No alcanza|Pago no conectado|MODO DE PRUEBA: no se cobra dinero|una vez por partida|¡Listo! Objetos añadidos|bonus|Común|Poco común|Raro|Épico|Legendario`},
+uk:{n:'Українська',
+m:`Виживай. Будуй. Досліджуй.|Продовжити|Новий світ|Музика|Звуки|Почати новий світ? Поточне збереження буде замінено.|WASD — рух, Shift — біг · Пробіл / ЛКМ — удар, здобич, вода · F — їсти · C — крафт (1–0) · B / ПКМ — поставити · Q — стіна, багаття, підлога, двері · I — інвентар · T — приручити · M — звук · Esc — меню|Дерево|Камінь|Залізо|Ягоди|Волокно|М'ясо|Сокира|Кирка|Меч|Стіна|Багаття|Рів.|Ви загинули й повернулися до табору|Крафт|Потрібна кирка|Новий рівень!|День|Ніч|Шкіра|Кристал|Куртка|Кристальний меч|Магазин|Новий біом (+20 монет): |Усі біоми відкрито! +25 Wild Gems|Підлога|Двері|Вартового руїн переможено! +10 Wild Gems|Вартовий руїн прокинувся!|Вартовий руїн|Океан|Ліс|Пустеля|Сніг|Болото|Темний ліс|Узбережжя|Джунглі|Вулкани|Кришталеві печери|Стародавні руїни`,
+s:`Магазин|Усі|Безкоштовні|За Wild Coins|За Wild Gems|Спеціальні пропозиції|Рідкісні|Легендарні|Пошук|Купити|Куплено|Спочатку створіть світ|Не вистачає|Оплата не підключена|ТЕСТОВИЙ РЕЖИМ: гроші не списуються|один раз на збереження|Готово! Предмети видано|бонус|Звичайний|Незвичайний|Рідкісний|Епічний|Легендарний`},
+ar:{n:'العربية',rtl:1,
+m:`ابقَ حيًا. ابنِ. استكشف.|متابعة|عالم جديد|الموسيقى|الأصوات|بدء عالم جديد؟ سيتم استبدال الحفظ الحالي.|WASD — الحركة، Shift — الجري · Space / زر الفأرة الأيسر — ضرب، جمع، شرب · F — أكل · C — صناعة (1–0) · B / زر الفأرة الأيمن — وضع · Q — جدار، نار مخيم، أرضية، باب · I — المخزون · T — ترويض · M — الصوت · Esc — القائمة|خشب|حجر|حديد|توت|ألياف|لحم|فأس|معول|سيف|جدار|نار مخيم|مستوى|مِتَّ واستيقظت في المخيم|صناعة|تحتاج إلى معول|ارتفع المستوى!|نهار|ليل|جلد|بلّور|سترة|سيف بلّوري|المتجر|منطقة جديدة (+20 عملة): |اكتشفت كل المناطق! +25 Wild Gems|أرضية|باب|هُزم حارس الأطلال! +10 Wild Gems|استيقظ حارس الأطلال!|حارس الأطلال|محيط|غابة|صحراء|ثلج|مستنقع|غابة مظلمة|ساحل|أدغال|أراضٍ بركانية|كهوف بلورية|أطلال قديمة`,
+s:`المتجر|الكل|مجاني|بـ Wild Coins|بـ Wild Gems|عروض خاصة|نادر|أسطوري|بحث|شراء|تم الشراء|أنشئ عالمًا أولًا|لا يكفي|الدفع غير متصل|وضع تجريبي: لا يُخصم أي مال|مرة واحدة لكل حفظ|تم! أُضيفت العناصر|مكافأة|عادي|غير شائع|نادر|ملحمي|أسطوري`}
+};
+const KEY_X='chest|inv|exp|imp|impok|impbad|empty|tamed|tamef|tamex'.split('|');
+Object.entries({de:'Truhe|Inventar|Spielstand exportieren|Spielstand importieren|Spielstand geladen|Datei passt nicht|Leer|Haustier gezähmt!|Du brauchst Beeren und ein Tier in der Nähe (max. 2 Haustiere)|Das Tier ist weggelaufen, versuch es nochmal',fr:'Coffre|Inventaire|Exporter la sauvegarde|Importer la sauvegarde|Sauvegarde chargée|Fichier incompatible|Vide|Familier apprivoisé !|Il faut des baies et un animal proche (2 familiers max)|L’animal s’est enfui, réessayez',es:'Cofre|Inventario|Exportar partida|Importar partida|Partida cargada|El archivo no sirve|Vacío|¡Mascota domada!|Necesitas bayas y un animal cerca (máx. 2 mascotas)|El animal huyó, inténtalo de nuevo',uk:'Скриня|Інвентар|Експорт збереження|Імпорт збереження|Збереження завантажено|Файл не підходить|Порожньо|Улюбленця приручено!|Потрібні ягоди й звір поруч (до 2 улюбленців)|Звір утік, спробуйте ще раз',ar:'صندوق|المخزون|تصدير الحفظ|استيراد الحفظ|تم تحميل الحفظ|الملف غير صالح|فارغ|تم ترويض الحيوان!|تحتاج إلى توت وحيوان قريب (حتى حيوانين أليفين)|هرب الحيوان، حاول مرة أخرى'}).forEach(([c,v])=>LOC[c].x=v);
+
+</script>
+<script>
+'use strict';
+const LS=(()=>{try{const s=window.localStorage,k='__wc';s[k]='1';delete s[k];return s}catch(e){return{__off:1}}})(),DUM={style:{},classList:{add(){},remove(){},contains(){return 0}},dataset:{},children:[],addEventListener(){},click(){},appendChild(){}};
+const W=160,$=i=>document.getElementById(i)||DUM,cv=$('c'),g=cv.getContext('2d'),LC=document.createElement('canvas'),lg=LC.getContext('2d');
+const D={ru:{tag:'Выживай. Строй. Исследуй.',cont:'Продолжить',nw:'Новый мир',mus:'Музыка',sfx:'Звуки',ovr:'Начать новый мир? Текущее сохранение будет заменено.',help:'WASD — идти, Shift — бег · Пробел / ЛКМ — удар, добыча, вода · F — есть · C — крафт (1–0) · B / ПКМ — поставить · Q — стена, костёр, пол, дверь · I — инвентарь · T — приручить · M — звук · Esc — меню',wood:'Дерево',stone:'Камень',iron:'Железо',berry:'Ягоды',fiber:'Волокно',meat:'Мясо',axe:'Топор',pick:'Кирка',sword:'Меч',wall:'Стена',fire:'Костёр',lv:'Ур.',dead:'Вы погибли и вернулись в лагерь',cr:'Крафт',pk:'Нужна кирка',hide:'Кожа',crys:'Кристалл',arm:'Куртка',csw:'Кристальный меч',shop:'Магазин',disc:'Новый биом (+20 монет): ',all:'Все биомы открыты! +25 Wild Gems',floor:'Пол',door:'Дверь',boss:'Страж руин побеждён! +10 Wild Gems',bspawn:'Страж руин пробудился!',bn:'Страж руин',up:'Новый уровень!',day:'День',night:'Ночь',b:['Океан','Лес','Пустыня','Снег','Болото','Тёмный лес','Побережье','Джунгли','Вулканы','Кристальные пещеры','Древние руины']},
+en:{tag:'Survive. Build. Explore.',cont:'Continue',nw:'New world',mus:'Music',sfx:'Sounds',ovr:'Start a new world? Your current save will be replaced.',help:'WASD — move, Shift — run · Space / LMB — hit, gather, drink · F — eat · C — craft (1–0) · B / RMB — place · Q — wall, campfire, floor, door · I — inventory · T — tame · M — sound · Esc — menu',wood:'Wood',stone:'Stone',iron:'Iron',berry:'Berries',fiber:'Fiber',meat:'Meat',axe:'Axe',pick:'Pickaxe',sword:'Sword',wall:'Wall',fire:'Campfire',lv:'Lv',dead:'You died and woke up at camp',cr:'Crafting',pk:'You need a pickaxe',hide:'Hide',crys:'Crystal',arm:'Jacket',csw:'Crystal sword',shop:'Shop',disc:'New biome (+20 coins): ',all:'All biomes found! +25 Wild Gems',floor:'Floor',door:'Door',boss:'Ruins Guardian defeated! +10 Wild Gems',bspawn:'The Ruins Guardian awakens!',bn:'Ruins Guardian',up:'Level up!',day:'Day',night:'Night',b:['Ocean','Forest','Desert','Snow','Swamp','Dark forest','Coast','Jungle','Volcanic lands','Crystal caves','Ancient ruins']}};
+const LN={ru:'Русский',en:'English'};for(const c in LOC){const f=LOC[c].m.split('|');D[c]=Object.fromEntries(KEY_M.map((k,i)=>[k,f[i]]));D[c].b=f.slice(KEY_M.length);const g2=LOC[c].x.split('|');KEY_X.forEach((k,i)=>D[c][k]=g2[i]);LN[c]=LOC[c].n}
+Object.assign(D.ru,{chest:'Сундук',inv:'Инвентарь',exp:'Экспорт сохранения',imp:'Импорт сохранения',impok:'Сохранение загружено',impbad:'Файл не подходит',empty:'Пусто',tamed:'Питомец приручён!',tamef:'Нужны ягоды и зверь рядом (до 2 питомцев)',tamex:'Зверь убежал, попробуйте снова'});Object.assign(D.en,{chest:'Chest',inv:'Inventory',exp:'Export save',imp:'Import save',impok:'Save loaded',impbad:'Invalid file',empty:'Empty',tamed:'Pet tamed!',tamef:'You need berries and an animal nearby (max 2 pets)',tamex:'The animal ran off, try again'});
+let PR=(()=>{try{return JSON.parse(LS.wcp)}catch(e){}})()||{coins:0,gems:0,own:{},vis:0,gv:0},lang=LS.wcl||'ru',seed=0,TL,OB,BM=new Map,gone=[],P=null,inv={},T=15,en=[],hpM=new Map,sel=0,parts=[],msg='',mt=0,run=0,dark=0,AC,vm=.5,vs=.6,mute=0,K={},TJ=null,TS=null,MD=0,mi=0,dpr=1,w=0,h=0,tsz=40,spT=0,last=0,wx=0,wt=60,an=[],anT=0,CH=new Map,cur=-1,CHO=0,PT=[];
+const t=k=>D[lang][k]||D.en[k],tt=s=>{msg=s;mt=2.5},IT=['wood','stone','iron','fiber','crys','berry','meat','hide','axe','pick','sword','csw','arm','wall','fire','floor','door','chest'];
+const EMO={wood:'🪵',stone:'🪨',iron:'🔩',fiber:'🌿',crys:'🔷',berry:'🫐',meat:'🍖',hide:'🧶',axe:'🪓',pick:'⛏️',sword:'🗡️',csw:'⚔️',arm:'🧥',wall:'🧱',fire:'🔥',floor:'🟫',door:'🚪',chest:'📦'},SEL=['wall','fire','floor','door','chest'],HP={1:6,2:6,3:8,4:2,5:3,6:8},DR={1:['wood',3],2:['stone',2],3:['iron',1],4:['berry',3],5:['fiber',2],6:['crys',2]};
+const R=[['axe',{wood:3,stone:2}],['pick',{wood:2,stone:3}],['sword',{wood:1,iron:3,fiber:2}],['wall',{wood:4},4],['fire',{wood:5,stone:3}],['arm',{hide:4,fiber:2}],['csw',{crys:3,iron:2,wood:1}],['floor',{wood:2},4],['door',{wood:4,fiber:1}],['chest',{wood:8}]];
+const CL=['#2f78a8','#3f8f3f','#d9c27c','#e9f1f5','#4c6b3b','#25522f','#e6dba5','#1f8a3c','#4a2f2c','#4b4a86','#8a8070'];
+/* ---------- world ---------- */
+function H(x,y,s){let q=Math.imul(x,374761393)+Math.imul(y,668265263)+s|0;q=Math.imul(q^q>>>13,1274126177);return((q^q>>>16)>>>0)/4294967296}
+function N(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);return(H(xi,yi,s)*(1-u)+H(xi+1,yi,s)*u)*(1-v)+(H(xi,yi+1,s)*(1-u)+H(xi+1,yi+1,s)*u)*v}
+const F=(x,y,s)=>N(x/24,y/24,s)*.6+N(x/10,y/10,s+1)*.3+N(x/4,y/4,s+2)*.1;
+function gen(sd){seed=sd;TL=new Uint8Array(W*W);OB=new Uint8Array(W*W);hpM.clear();
+for(let y=0;y<W;y++)for(let x=0;x<W;x++){const dx=x/W-.5,dy=y/W-.5,e=F(x,y,sd)-(dx*dx+dy*dy)*1.0,m=F(x,y,sd+10),tp=F(x,y,sd+20)*.7+y/W*.3,i=y*W+x;
+const ru=F(x,y,sd+30),k=e<.28?0:e<.33?6:e>.6?(tp>.5?8:9):ru>.7?10:tp<.4?3:tp>.58&&m>.55?7:tp>.62&&m<.5?2:m>.62?4:m>.5?5:1;TL[i]=k;
+const r=H(x,y,sd+99),tr={1:.14,5:.26,3:.08,4:.07,7:.3}[k]||0;
+OB[i]=!k?0:r<tr?1:k==9&&r>.88?6:(k==8||k==10)&&r>.82?(r>.95?3:2):(k==1&&r<.2||k==5&&r<.3)?4:k==2&&r<.04?5:r>.97?(r>.99&&(k==5||k==3)?3:2):0}}
+function spawn(){const c=W/2|0;for(let r=0;r<70;r++)for(let a=0;a<12;a++){const x=c+Math.round(Math.cos(a/2)*r),y=c+Math.round(Math.sin(a/2)*r);if(x>1&&y>1&&x<W-2&&y<W-2){const i=y*W+x;if((TL[i]==1||TL[i]==5)&&!OB[i])return{x:x+.5,y:y+.5}}}return{x:c,y:c}}
+const sol=(x,y)=>{const X=Math.floor(x),Y=Math.floor(y);if(X<0||Y<0||X>=W||Y>=W)return 1;const i=Y*W+X;return!TL[i]||(OB[i]&&OB[i]!=4)||BM.get(i)==1||BM.get(i)==4||BM.get(i)==6};
+const fires=()=>{const r=[];BM.forEach((v,i)=>{if(v==2)r.push({x:i%W+.5,y:(i/W|0)+.5})});return r};
+/* ---------- save ---------- */
+function sv(){try{LS.wcp=JSON.stringify(PR)}catch(e){}if(!P)return;try{LS.wc1=JSON.stringify({seed,gone,B:[...BM],CH:[...CH],inv,T,P})}catch(e){}}
+function ld(){try{const s=JSON.parse(LS.wc1);gen(s.seed);gone=s.gone;gone.forEach(i=>OB[i]=0);BM=new Map(s.B);CH=new Map(s.CH||[]);inv=s.inv;T=s.T;P=s.P;P.pk=P.pk||[];PT=P.pk.map(d=>({x:P.x,y:P.y+.5,d:!!d,vx:0,vy:0,cd:0}));en=[];an=[];return 1}catch(e){P=null;return 0}}
+function ng(sd){gen(sd);BM=new Map;CH=new Map;gone=[];inv={};T=15;en=[];an=[];PT=[];const s=spawn();P={x:s.x,y:s.y,sx:s.x,sy:s.y,fx:0,fy:1,hp:100,mhp:100,food:100,water:100,xp:0,lv:1,cd:0,mv:0,pk:[]};sv();start()}
+/* ---------- audio ---------- */
+function aud(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)}catch(e){}}if(AC&&AC.state=='suspended')AC.resume()}
+function snd(f,d=.1,ty='square',v=.12,m=0){if(!AC||mute)return;const o=AC.createOscillator(),a=AC.createGain(),n=AC.currentTime;o.type=ty;o.frequency.value=f;a.gain.setValueAtTime(Math.max(.0002,v*(m?vm:vs)),n);a.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(a);a.connect(AC.destination);o.start(n);o.stop(n+d)}
+setInterval(()=>{if(run)snd(220*2**([0,2,4,7,9,7,4,2][mi++%8]/12)*(dark>.4?.5:1),1.6,'sine',.18,1)},700);
+/* ---------- actions ---------- */
+const add=(k,n)=>inv[k]=(inv[k]||0)+n,pt=(x,y,c)=>{for(let k=0;k<6;k++)parts.push({x,y,vx:Math.random()*4-2,vy:Math.random()*-3,l:.5,c})};
+const dm=()=>(inv.csw?8:inv.sword?5:inv.axe?2:1)+(P.lv-1>>1);
+function xp(n){P.xp+=n;while(P.xp>=20*P.lv){P.xp-=20*P.lv;P.lv++;P.mhp+=10;P.hp=P.mhp;PR.coins+=50;tt(t('up'));snd(660,.4,'triangle')}}
+function act(){if(P.cd>0)return;P.cd=.35;
+for(const d of[.9,1.4]){const tx=P.x+P.fx*d,ty=P.y+P.fy*d,i=Math.floor(ty)*W+Math.floor(tx),e=[...en,...an].find(e=>Math.hypot(e.x-tx,e.y-ty)<.9);
+if(e){e.hp-=dm();const kb=e.b?1.5:6;e.kx=P.fx*kb;e.ky=P.fy*kb;snd(150,.12,'sawtooth');pt(e.x,e.y,'#c33');if(e.hp<=0){const A=an.includes(e),Ls=A?an:en;Ls.splice(Ls.indexOf(e),1);add('meat',A&&e.d?2:1);if(A&&(e.d||Math.random()<.5))add('hide',1);PR.coins+=A?2:5;xp(A?3:10);if(e.b){P.bd=1;add('crys',6);add('iron',4);PR.coins+=150;PR.gems+=10;xp(100);tt(t('boss'))}}return}
+if(tx<0||ty<0||tx>=W||ty>=W)continue;
+if(BM.has(i)){const b=BM.get(i);if(b==6)oc(i);else if(b>3){BM.set(i,b==4?5:4);snd(260,.08)}else{add(['','wall','fire','floor'][b],1);BM.delete(i);snd(200,.08)}return}
+const o=OB[i];
+if(o){const dmg=o==1?(inv.axe?4:1):o==2?(inv.pick?3:1):o==3||o==6?(inv.pick?3:0):2;
+if(!dmg){tt(t('pk'));return}
+const hp=(hpM.get(i)??HP[o])-dmg;snd(o==1?240:120,.08);pt(tx,ty,o==1?'#8b5a2b':'#999');
+if(hp<=0){OB[i]=0;gone.push(i);hpM.delete(i);const[dk,n]=DR[o];add(dk,n+(o==1&&Math.random()<.5?1:0));xp(1);snd(500,.12,'triangle')}else hpM.set(i,hp);return}
+if(!TL[i]){P.water=Math.min(100,P.water+25);snd(400,.2,'sine');pt(tx,ty,'#6cf');return}}}
+function pl(){const tx=P.x+P.fx*1.1,ty=P.y+P.fy*1.1,x=Math.floor(tx),y=Math.floor(ty),i=y*W+x;if(x>=0&&y>=0&&x<W&&y<W&&BM.get(i)>3){const b=BM.get(i);if(b<6){add('door',1);BM.delete(i);snd(200,.08)}else if(!Object.values(CH.get(i)||{}).some(n=>n>0)){add('chest',1);BM.delete(i);CH.delete(i);snd(200,.08)}return}const it=SEL[sel];if(!inv[it])return;
+if(x<0||y<0||x>=W||y>=W||!TL[i]||OB[i]||BM.has(i)||(x==Math.floor(P.x)&&y==Math.floor(P.y)))return;BM.set(i,sel==4?6:sel+1);inv[it]--;snd(300,.1,'triangle')}
+function eat(k){if(inv.berry&&k!='meat'){inv.berry--;P.food=Math.min(100,P.food+12);snd(700,.1,'sine')}else if(inv.meat&&k!='berry'){inv.meat--;P.food=Math.min(100,P.food+30);P.hp=Math.min(P.mhp,P.hp+5);snd(300,.15,'sine')}}
+function crf(){const c=$('cr');c.innerHTML='<b>'+t('cr')+'</b>';R.forEach(([it,rc,n=1])=>{const b=document.createElement('button'),ok=Object.entries(rc).every(([k,v])=>(inv[k]||0)>=v)&&!(n<2&&'axe pick sword csw arm'.includes(it)&&inv[it]);
+b.textContent=(EMO[it]||'')+' '+t(it)+(n>1?' ×'+n:'')+' — '+Object.entries(rc).map(([k,v])=>t(k)+' '+(inv[k]||0)+'/'+v).join(', ');b.disabled=!ok;
+b.onclick=()=>{Object.entries(rc).forEach(([k,v])=>inv[k]-=v);add(it,n);snd(520,.15,'triangle');crf()};c.appendChild(b)})}
+function tgc(){const c=$('cr');if(c.style.display=='flex')c.style.display='none';else{crf();c.style.display='flex'}}
+function stp(a,vx,vy,sp){const ox=a.x,oy=a.y,mx=vx*sp,my=vy*sp,bx=sol(ox+mx,oy),by=sol(ox,oy+my);
+if(!bx)a.x=ox+mx;if(!by)a.y=oy+my;
+const X=Math.abs(mx)>=Math.abs(my);
+if(X?bx&&mx:by&&my){a.sd=a.sd||(Math.random()<.5?1:-1);const d=a.sd*Math.hypot(mx,my);
+if(X){if(!sol(a.x,a.y+d))a.y+=d;else a.sd=-a.sd}else{if(!sol(a.x+d,a.y))a.x+=d;else a.sd=-a.sd}}}
+function mv(dx,dy){const r=.3;for(const[ax,ay]of[[dx,0],[0,dy]]){const nx=P.x+ax,ny=P.y+ay;if(![[-r,-r],[r,-r],[-r,r],[r,r]].some(([a,b])=>sol(nx+a,ny+b))){P.x=nx;P.y=ny}}}
+/* ---------- update ---------- */
+function up(dt){T+=dt;P.cd-=dt;mt-=dt;wt-=dt;if(wt<=0){wt=40+Math.random()*80;wx=Math.random()<.6?0:Math.random()<.6?1:2}
+dark=Math.max(0,Math.min(.85,-Math.sin(T%150/150*6.283)*1.5+.1));
+let vx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),vy=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);
+if(TJ){vx=TJ.x;vy=TJ.y}
+const l=Math.hypot(vx,vy);
+if(l>.15){const m=l>1?1/l:1,sp=(K.ShiftLeft?4.8:3.1)*dt;mv(vx*m*sp,vy*m*sp);P.fx=vx/l;P.fy=vy/l;P.mv=1}else P.mv=0;
+if(MD||K.Space)act();
+const FR=fires(),nf=FR.some(f=>Math.hypot(f.x-P.x,f.y-P.y)<3.5),k=TL[Math.floor(P.y)*W+Math.floor(P.x)];
+if(k&&!(PR.vis>>k&1)){PR.vis|=1<<k;PR.coins+=20;tt(t('disc')+t('b')[k]);if((PR.vis&2046)==2046&&!PR.gv){PR.gv=1;PR.gems+=25;tt(t('all'))}}P.food=Math.max(0,P.food-.3*dt);P.water=Math.min(100,Math.max(0,P.water-(k==2||k==8?.7:.45)*dt+(wx==1?1.5*dt:0)));
+if(!P.food||!P.water)P.hp-=1.5*dt;else if(P.food>40&&P.water>40)P.hp=Math.min(P.mhp,P.hp+(nf?2:.6)*dt);
+if(k==3&&dark>.4&&!nf)P.hp-=dt;
+if(k==10&&!P.bd&&!en.some(e=>e.b)){const a=Math.random()*6.283,x=P.x+Math.cos(a)*7,y=P.y+Math.sin(a)*7,mh=90+P.lv*10;if(!sol(x,y)){en.push({x,y,hp:mh,mh,b:1,cd:0,kx:0,ky:0});tt(t('bspawn'))}}
+spT-=dt;
+if(dark>.5&&en.length<4+P.lv&&spT<=0){spT=3;const a=Math.random()*6.283,x=P.x+Math.cos(a)*11,y=P.y+Math.sin(a)*11;if(!sol(x,y))en.push({x,y,hp:6+P.lv*2,cd:0,kx:0,ky:0})}
+for(let j=en.length-1;j>=0;j--){const e=en[j],d=Math.hypot(P.x-e.x,P.y-e.y)||1,lit=FR.some(f=>Math.hypot(f.x-e.x,f.y-e.y)<5);
+let vx=(P.x-e.x)/d,vy=(P.y-e.y)/d;if((lit||dark<.25)&&!e.b){vx=-vx;vy=-vy}
+stp(e,vx*(e.b?1.7:2.1)+e.kx,vy*(e.b?1.7:2.1)+e.ky,dt);e.kx*=.85;e.ky*=.85;e.cd-=dt;
+if(d<(e.b?1.3:.8)&&e.cd<=0&&(e.b||!lit)){P.hp-=e.b?(inv.arm?8:14):inv.arm?3.5:6;e.cd=e.b?1.3:1;snd(90,.15,'sawtooth');pt(P.x,P.y,'#e22')}
+if(e.b?d>40:(d>22||(dark<.15&&Math.random()<dt*.3)))en.splice(j,1)}
+anT-=dt;if(anT<=0&&an.length<10){anT=2;const a=Math.random()*6.283,r=8+Math.random()*6,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r,tk=TL[Math.floor(y)*W+Math.floor(x)],d=Math.random()<.5;if((tk==1||tk==5||tk==7||tk==3)&&!sol(x,y))an.push({x,y,d,hp:d?5:2,vx:0,vy:0,tm:0})}
+for(let j=an.length-1;j>=0;j--){const a=an[j],dd=Math.hypot(P.x-a.x,P.y-a.y)||1;a.tm-=dt;
+if(dd<4&&!inv.berry){const s=a.d?3.4:3;a.vx=(a.x-P.x)/dd*s;a.vy=(a.y-P.y)/dd*s}else if(a.tm<=0){a.tm=1+Math.random()*2;const q=Math.random()*6.283,s=Math.random()<.4?0:.8;a.vx=Math.cos(q)*s;a.vy=Math.sin(q)*s}
+const nx=a.x+a.vx*dt,ny=a.y+a.vy*dt;if(!sol(nx,a.y))a.x=nx;if(!sol(a.x,ny))a.y=ny;if(dd>26)an.splice(j,1)}
+for(const a of PT){const dx=P.x-a.x,dy=P.y-a.y,dd=Math.hypot(dx,dy)||1;let tg=null,bd=4,vx=0,vy=0;for(const e of en){const q=Math.hypot(e.x-a.x,e.y-a.y);if(q<bd){bd=q;tg=e}}a.cd-=dt;
+if(tg){vx=(tg.x-a.x)/bd;vy=(tg.y-a.y)/bd;if(bd<.9&&a.cd<=0){a.cd=.6;tg.hp-=2;if(tg.b)tg.hp=Math.max(1,tg.hp);pt(tg.x,tg.y,'#c33');if(tg.hp<=0){en.splice(en.indexOf(tg),1);add('meat',1);PR.coins+=3;xp(5)}}}
+else if(dd>2.5){vx=dx/dd;vy=dy/dd}
+if(dd>14||sol(a.x,a.y)){a.x=P.x;a.y=P.y}
+stp(a,vx*3.4,vy*3.4,dt);if(vx)a.vx=vx}
+parts=parts.filter(p=>(p.l-=dt)>0);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=6*dt});
+if(P.hp<=0){P.x=P.sx;P.y=P.sy;P.hp=P.mhp;P.food=P.water=60;en=[];tt(t('dead'))}
+if(Math.floor(T/10)!=Math.floor((T-dt)/10))sv()}
+/* ---------- draw ---------- */
+function obj(o,X,Y,k){
+if(o==1){g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(X,Y+11,12,5,0,0,6.3);g.fill();g.fillStyle='#5a3a1c';g.fillRect(X-3,Y-4,6,16);
+g.fillStyle=k==5?'#17401f':k==3?'#dcebe4':k==4?'#4f7a3c':k==7?'#119a45':'#2f8a34';
+if(k==3){g.beginPath();g.moveTo(X,Y-26);g.lineTo(X+13,Y);g.lineTo(X-13,Y);g.fill()}else{g.beginPath();g.arc(X,Y-10,14,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(X-4,Y-14,7,0,6.3);g.fill()}}
+else if(o==2||o==3){g.fillStyle='#8c8c94';g.beginPath();g.ellipse(X,Y+4,13,10,0,0,6.3);g.fill();g.fillStyle='#b4b4bc';g.beginPath();g.ellipse(X-3,Y,7,5,0,0,6.3);g.fill();if(o==3){g.fillStyle='#e08a3c';for(let j=0;j<4;j++)g.fillRect(X-8+j*5,Y+2+(j%2)*5,3,3)}}
+else if(o==4){g.fillStyle='#2f8f3f';g.beginPath();g.arc(X,Y+3,11,0,6.3);g.fill();g.fillStyle='#d4373d';for(let j=0;j<4;j++)g.fillRect(X-7+j*5,Y+(j%2)*6,3,3)}
+else if(o==6){g.fillStyle='#8fe3ff';[[-8,9],[0,15],[8,10]].forEach(([a,c])=>{g.beginPath();g.moveTo(X+a-4,Y+10);g.lineTo(X+a,Y-c);g.lineTo(X+a+4,Y+10);g.fill()});g.fillStyle='rgba(255,255,255,.5)';g.fillRect(X-1,Y-12,2,12)}
+else{g.fillStyle='#3d8f4a';g.fillRect(X-4,Y-12,8,24);g.fillRect(X-11,Y-4,7,4);g.fillRect(X-11,Y-10,4,7);g.fillRect(X+4,Y,7,4);g.fillRect(X+7,Y-6,4,7)}}
+function bld(b,X,Y){if(b==6){g.fillStyle='#7a4a1e';g.fillRect(X-13,Y-6,26,18);g.fillStyle='#a8742f';g.fillRect(X-13,Y-12,26,8);g.fillStyle='#3b2410';g.fillRect(X-13,Y-4,26,2);g.fillStyle='#e8c15a';g.fillRect(X-2,Y-3,4,5);return}if(b>3){g.fillStyle='#6b4423';if(b==4){g.fillRect(X-16,Y-16,32,32);g.fillStyle='#4a2d14';g.fillRect(X-1,Y-16,2,32);g.fillStyle='#caa24a';g.fillRect(X+8,Y,4,4)}else{g.fillRect(X-16,Y-16,5,32);g.fillRect(X+11,Y-16,5,32)}return}if(b==1){g.fillStyle='#8a5a2b';g.fillRect(X-16,Y-16,32,32);g.fillStyle='#5b3a17';for(let j=0;j<4;j++)g.fillRect(X-16,Y-16+j*8,32,2);g.fillRect(X-16,Y-16,2,32)}
+else{g.fillStyle='#777';for(let j=0;j<6;j++){g.beginPath();g.arc(X+Math.cos(j)*9,Y+8+Math.sin(j)*4,4,0,6.3);g.fill()}g.fillStyle='#5a3a1c';g.fillRect(X-8,Y+4,16,4);const f=Math.sin(T*14)*2;g.fillStyle='#ff9d2e';g.beginPath();g.moveTo(X-7,Y+5);g.quadraticCurveTo(X,Y-18+f,X+7,Y+5);g.fill();g.fillStyle='#ffe27a';g.beginPath();g.moveTo(X-3,Y+5);g.quadraticCurveTo(X,Y-8+f,X+3,Y+5);g.fill()}}
+function ply(){const X=P.x*32,Y=P.y*32,b=P.mv?Math.sin(T*12)*2:0;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(X,Y+10,9,4,0,0,6.3);g.fill();
+g.fillStyle='#3a2a1a';g.fillRect(X-5,Y+3+b,4,8);g.fillRect(X+1,Y+3-b,4,8);g.fillStyle=inv.arm?'#8a5a2b':'#3b6fb5';g.fillRect(X-7,Y-8,14,13);if(inv.arm){g.fillStyle='#5b3a17';g.fillRect(X-7,Y-2,14,2)}if(inv.csw||inv.sword){g.fillStyle=inv.csw?'#8fe3ff':'#d8d8e0';g.fillRect(X+8,Y-14,2,15);g.fillStyle='#caa24a';g.fillRect(X+6,Y,6,2)}else if(inv.axe||inv.pick){g.fillStyle='#7a5a2a';g.fillRect(X+8,Y-8,2,12);g.fillStyle='#b0b0b8';g.fillRect(X+6,Y-10,6,3)}g.fillStyle='#f0c9a0';g.beginPath();g.arc(X,Y-13,7,0,6.3);g.fill();
+g.fillStyle='#5a3418';g.beginPath();g.arc(X,Y-16,7,3.14,6.28);g.fill();g.fillStyle='#222';g.fillRect(X+P.fx*3-3,Y-14,2,2);g.fillRect(X+P.fx*3+1,Y-14,2,2);
+if(P.cd>.15){g.strokeStyle='#e8e8f0';g.lineWidth=3;g.beginPath();g.moveTo(X+P.fx*8,Y+P.fy*8);g.lineTo(X+P.fx*26,Y+P.fy*26);g.stroke()}}
+function mon(e){const X=e.x*32,Y=e.y*32;if(e.b){g.save();g.translate(X,Y);g.scale(2.2,2.2);g.translate(-X,-Y)}g.fillStyle='#14121c';g.beginPath();g.ellipse(X,Y,13,9,0,0,6.3);g.fill();g.beginPath();g.moveTo(X-8,Y-6);g.lineTo(X-5,Y-15);g.lineTo(X-1,Y-6);g.moveTo(X+1,Y-6);g.lineTo(X+5,Y-15);g.lineTo(X+8,Y-6);g.fill();g.fillStyle='#ff3030';g.fillRect(X-6,Y-3,3,3);g.fillRect(X+3,Y-3,3,3);if(e.b)g.restore()}
+function dec(x,y,k){const q=H(x,y,13),X=x*32,Y=y*32,i=y*W+x;
+if(k==1||k==4||k==5||k==7){if(q>.45){g.strokeStyle=k==5?'#1c4a28':k==7?'#117a3a':k==4?'#3a5530':'#2e7a2e';g.lineWidth=1.5;g.beginPath();for(let j=0;j<3;j++){const a=X+6+(q*977+j*11)%20,b=Y+10+(q*613+j*7)%16;g.moveTo(a,b);g.lineTo(a-2,b-5);g.moveTo(a,b);g.lineTo(a+2,b-6)}g.stroke()}
+if(k==1&&q<.07){g.fillStyle=q<.035?'#ffd93b':'#ff7ac3';g.fillRect(X+8+q*200,Y+10+q*150,3,3)}
+if(k==4&&q>.8){g.fillStyle='rgba(20,40,30,.35)';g.beginPath();g.ellipse(X+16,Y+18,10,5,0,0,6.3);g.fill()}}
+else if(k==2&&q>.6){g.strokeStyle='rgba(150,120,60,.5)';g.lineWidth=1.5;g.beginPath();g.arc(X+16,Y+22,9,3.5,5.9);g.stroke()}
+else if(k==3&&q>.85){g.fillStyle='rgba(255,255,255,'+(.4+.4*Math.sin(T*3+q*50))+')';g.fillRect(X+q*20,Y+q*25,2,2)}
+else if(k==8&&q>.7){g.strokeStyle='rgba(255,'+(110+60*Math.sin(T*2+q*30)|0)+',20,.85)';g.lineWidth=2;g.beginPath();g.moveTo(X+4,Y+8+q*10);g.lineTo(X+14,Y+16);g.lineTo(X+10,Y+26);g.stroke()}
+else if(k==9&&q>.8){g.fillStyle='rgba(180,240,255,'+(.3+.5*Math.sin(T*4+q*70))+')';g.fillRect(X+q*25,Y+q*20,2,2)}
+else if(k==10){g.strokeStyle='rgba(60,50,40,.35)';g.lineWidth=1;g.strokeRect(X+.5,Y+.5,31,31)}
+if(k){g.fillStyle='rgba(255,255,255,'+(.35+.25*Math.sin(T*2+x+y))+')';if(y>0&&!TL[i-W])g.fillRect(X,Y,32,3);if(y<W-1&&!TL[i+W])g.fillRect(X,Y+29,32,3);if(x>0&&!TL[i-1])g.fillRect(X,Y,3,32);if(x<W-1&&!TL[i+1])g.fillRect(X+29,Y,3,32)}}
+function ani(a){const X=a.x*32,Y=a.y*32,f=a.vx<0?-1:1;g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(X,Y+7,10,4,0,0,6.3);g.fill();
+if(a.d){g.fillStyle='#8a5a32';g.beginPath();g.ellipse(X,Y,13,8,0,0,6.3);g.fill();g.fillRect(X-9,Y+4,3,8);g.fillRect(X+6,Y+4,3,8);g.beginPath();g.arc(X+12*f,Y-6,5,0,6.3);g.fill();g.strokeStyle='#d8c8a0';g.lineWidth=2;g.beginPath();g.moveTo(X+12*f,Y-9);g.lineTo(X+16*f,Y-17);g.stroke()}
+else{g.fillStyle='#d9d4c8';g.beginPath();g.ellipse(X,Y,8,6,0,0,6.3);g.fill();g.fillRect(X+(f<0?-9:5),Y-12,3,8);g.fillRect(X+(f<0?-6:8),Y-12,3,8);g.beginPath();g.arc(X+7*f,Y-3,4,0,6.3);g.fill()}}
+function dr(){g.setTransform(1,0,0,1,0,0);g.fillStyle='#2a6a95';g.fillRect(0,0,cv.width,cv.height);
+const u=dpr*tsz/32;g.setTransform(u,0,0,u,cv.width/2-P.x*32*u,cv.height/2-P.y*32*u);
+const hx=Math.ceil(w/tsz/2)+1,hy=Math.ceil(h/tsz/2)+1,cx=Math.floor(P.x),cy=Math.floor(P.y),x0=Math.max(0,cx-hx),x1=Math.min(W-1,cx+hx),y0=Math.max(0,cy-hy),y1=Math.min(W-1,cy+hy),FR=fires();
+for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=TL[y*W+x];g.fillStyle=CL[k];g.fillRect(x*32,y*32,33,33);g.fillStyle='rgba(0,0,0,'+H(x,y,7)*.1+')';g.fillRect(x*32,y*32,33,33);
+if(!k){g.fillStyle='rgba(255,255,255,'+(.07+.06*Math.sin(T*2+x*.7+y*.5))+')';g.fillRect(x*32+4,y*32+10,24,3)}dec(x,y,k);if(BM.get(y*W+x)==3){g.fillStyle='#a47a45';g.fillRect(x*32,y*32,33,33);g.fillStyle='#6b4a22';for(let j=1;j<4;j++)g.fillRect(x*32,y*32+j*8,33,1)}}
+for(let y=y0;y<=y1;y++){for(let x=x0;x<=x1;x++){const i=y*W+x,o=OB[i],b=BM.get(i);if(o)obj(o,x*32+16,y*32+16,TL[i]);if(b&&b!=3)bld(b,x*32+16,y*32+16)}
+en.forEach(e=>{if(Math.floor(e.y)==y)mon(e)});an.forEach(a=>{if(Math.floor(a.y)==y)ani(a)});PT.forEach(a=>{if(Math.floor(a.y)==y){ani(a);g.fillStyle='#ff4d6d';g.fillRect(a.x*32-2,a.y*32-22,4,4)}});if(y==cy)ply()}
+parts.forEach(p=>{g.fillStyle=p.c;g.fillRect(p.x*32,p.y*32,4,4)});
+if(dark>.02){const a=LC.width,hh=LC.height;lg.globalCompositeOperation='source-over';lg.clearRect(0,0,a,hh);lg.fillStyle='rgba(5,9,34,'+dark+')';lg.fillRect(0,0,a,hh);lg.globalCompositeOperation='destination-out';
+const L=(x,y,r)=>{const sx=a/2+(x-P.x)*tsz*dpr,sy=hh/2+(y-P.y)*tsz*dpr,R=r*tsz*dpr,gr=lg.createRadialGradient(sx,sy,0,sx,sy,R);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');lg.fillStyle=gr;lg.fillRect(sx-R,sy-R,2*R,2*R)};
+L(P.x,P.y,3.5);FR.forEach(f=>L(f.x,f.y,6+Math.sin(T*9)*.2));g.setTransform(1,0,0,1,0,0);g.drawImage(LC,0,0);if(dark>.4)for(let j=0;j<16;j++){const a=T*.25+j*1.7,fx=P.x+Math.cos(a*1.3+j)*7,fy=P.y+Math.sin(a+j*2)*5,tk=TL[Math.floor(fy)*W+Math.floor(fx)];if(tk==1||tk==5||tk==7){g.fillStyle='rgba(255,240,120,'+(.5+.5*Math.sin(T*5+j))+')';g.fillRect(cv.width/2+(fx-P.x)*tsz*dpr,cv.height/2+(fy-P.y)*tsz*dpr,3*dpr,3*dpr)}}}
+g.setTransform(dpr,0,0,dpr,0,0);
+if(wx){if(wx==2){g.fillStyle='rgba(190,200,205,.38)';g.fillRect(0,0,w,h)}else{const sn=TL[cy*W+cx]==3;g.strokeStyle=sn?'#fff':'rgba(170,200,255,.55)';g.lineWidth=sn?3:1;g.beginPath();for(let i=0;i<110;i++){const x=(i*97+T*(sn?30:120))%w,y=(i*53+T*(sn?60:600))%h;g.moveTo(x,y);g.lineTo(x+(sn?2:-4),y+(sn?2:14))}g.stroke()}}
+const B=(y,v,m,c,n)=>{g.fillStyle='#0008';g.fillRect(12,y,160,14);g.fillStyle=c;g.fillRect(12,y,160*Math.max(0,v)/m,14);g.fillStyle='#fff';g.font='11px sans-serif';g.fillText(n+' '+Math.ceil(v),16,y+11)};
+B(12,P.hp,P.mhp,'#d23a3a','HP');B(30,P.food,100,'#d98a2b','🍖');B(48,P.water,100,'#3a8fd2','💧');
+g.fillStyle='#fff';g.font='14px Georgia';g.fillText(t('lv')+' '+P.lv+' · XP '+P.xp+'/'+20*P.lv+' · '+t('b')[TL[cy*W+cx]]+' · '+t(dark>.4?'night':'day'),12,80);g.fillText('🪙 '+PR.coins+'   💎 '+PR.gems,12,100);if(LS.__off)g.fillText('💾✕',w-56,24);const bo=en.find(e=>e.b);if(bo){g.fillStyle='#0008';g.fillRect(w/2-100,12,200,12);g.fillStyle='#8e44ad';g.fillRect(w/2-100,12,200*Math.max(0,bo.hp)/bo.mh,12);g.fillStyle='#fff';g.font='11px sans-serif';g.textAlign='center';g.fillText(t('bn'),w/2,22);g.textAlign='left'}
+let x=12,yy=h-34;g.font='13px Georgia';IT.filter(k=>inv[k]>0).forEach(k=>{const s=(EMO[k]||'')+' '+t(k)+' '+inv[k],wd=g.measureText(s).width+14;if(x+wd>w-76){x=12;yy-=28}
+g.fillStyle=k==SEL[sel]?'#c98d34cc':'#000a';g.fillRect(x,yy,wd,24);g.fillStyle='#fff';g.fillText(s,x+7,yy+17);x+=wd+4});
+if(mt>0){g.textAlign='center';g.font='20px Georgia';g.fillStyle='#fff';g.fillText(msg,w/2,h*.25);g.textAlign='left'}}
+function fr(now){requestAnimationFrame(fr);const dt=Math.min(.05,(now-last)/1000||0);last=now;if(run&&P){up(dt);dr()}}
+/* ---------- ui / input ---------- */
+function rc(){const c=cur<0?null:CH.get(cur)||{},row=(k,n,d)=>'<div class="rw"><span>'+(EMO[k]||'')+' '+t(k)+' ×'+n+'</span><span>'+(d?'<button data-k="'+k+'" data-d="'+d+'" data-a="0">'+(d=='p'?'→':'←')+'</button><button data-k="'+k+'" data-d="'+d+'" data-a="1">'+(d=='p'?'⇒':'⇐')+'</button>':k=='berry'||k=='meat'?'<button data-k="'+k+'" data-d="e">🍖</button>':'')+'</span></div>',
+L=IT.filter(k=>inv[k]>0).map(k=>row(k,inv[k],c?'p':0)).join('')||t('empty'),R=c?IT.filter(k=>c[k]>0).map(k=>row(k,c[k],'t')).join('')||t('empty'):'';
+$('ct').textContent=c?t('chest'):t('inv');$('cc').innerHTML='<div class="cl"><h3>'+t('inv')+'</h3>'+L+'</div>'+(c?'<div class="cl"><h3>'+t('chest')+'</h3>'+R+'</div>':'')}
+function tr(k,d,A){const c=CH.get(cur)||{};if(d=='e'){eat(k);return rc()}const s=d=='p'?inv:c,r=d=='p'?c:inv,n=A?(s[k]||0):Math.min(1,s[k]||0);if(n>0){s[k]-=n;r[k]=(r[k]||0)+n;if(d=='p')CH.set(cur,c)}rc()}
+function oc(i){if(!P)return;cur=i;CHO=1;run=0;let o=document.getElementById('ch');
+if(!o){o=document.createElement('div');o.id='ch';o.className='ov';o.innerHTML='<div id="cb"><b id="ct"></b><button id="cx">✕</button></div><div id="cc"></div>';document.body.appendChild(o);$('cx').onclick=cc;$('cc').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)tr(b.dataset.k,b.dataset.d,b.dataset.a=='1')}}
+o.classList.remove('h');rc()}
+function cc(){CHO=0;$('ch').classList.add('h');run=1;sv()}
+function exp(){sv();const b=new Blob([JSON.stringify({wc1:LS.wc1||null,wcp:LS.wcp||null})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='wildcraft-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function imp(x){const o=[LS.wc1,LS.wcp],set=(k,v)=>{if(v==null)delete LS[k];else LS[k]=v};
+try{const d=JSON.parse(x),w=JSON.parse(d.wc1);if(typeof w.seed!='number'||!w.P||!Number.isFinite(w.P.x)||!Number.isFinite(w.P.y)||!Array.isArray(w.gone)||!w.inv||typeof w.inv!='object')throw 1;
+set('wc1',d.wc1);if(d.wcp)set('wcp',d.wcp);if(!ld())throw 1;const pr=JSON.parse(LS.wcp||'null');if(pr&&typeof pr=='object')PR=Object.assign({coins:0,gems:0,own:{},vis:0,gv:0},pr);tx();return 1}
+catch(e){set('wc1',o[0]);set('wcp',o[1]);ld();tx();return 0}}
+function tame(){P.pk=P.pk||[];const tx=P.x+P.fx*1.2,ty=P.y+P.fy*1.2,a=an.find(a=>Math.hypot(a.x-tx,a.y-ty)<1.8);
+if(P.pk.length>=2||!inv.berry||!a)return tt(t('tamef'));
+inv.berry--;snd(700,.1,'sine');if(Math.random()<.6){an.splice(an.indexOf(a),1);P.pk.push(+a.d);PT.push({x:a.x,y:a.y,d:a.d,vx:0,vy:0,cd:0});tt(t('tamed'));snd(880,.3,'triangle')}else tt(t('tamex'))}
+function rs(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;cv.width=LC.width=w*dpr;cv.height=LC.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';tsz=Math.max(34,Math.min(w,h)/11)}
+function tx(){if(!D[lang])lang='ru';document.documentElement.lang=lang;document.documentElement.dir=LOC[lang]&&LOC[lang].rtl?'rtl':'ltr';document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t(e.dataset.k));$('ls').innerHTML=Object.keys(D).map(c=>'<option value="'+c+'"'+(c==lang?' selected':'')+'>'+LN[c]+'</option>').join('');$('bc').disabled=!P}
+function start(){$('mn').classList.add('h');run=1;aud();if('ontouchstart'in window)$('tc').style.display='flex'}
+function menu(){run=0;sv();$('cr').style.display='none';$('tc').style.display='none';$('mn').classList.remove('h');tx()}
+const aim=c=>{const dx=c.clientX-w/2,dy=c.clientY-h/2,l=Math.hypot(dx,dy)||1;P.fx=dx/l;P.fy=dy/l},sa=()=>{LS.wcv=JSON.stringify([vm,vs])};
+$('bc').onclick=()=>{aud();if(P)start()};
+let cfT=0;$('bn').onclick=()=>{aud();if(!P||cfT){clearTimeout(cfT);cfT=0;ng(Math.floor(Math.random()*1e9));return}$('bn').textContent=t('ovr');cfT=setTimeout(()=>{cfT=0;tx()},4000)};
+$('ls').onchange=e=>{lang=e.target.value;LS.wcl=lang;tx()};
+$('vm').oninput=e=>{vm=+e.target.value;sa()};$('vs').oninput=e=>{vs=+e.target.value;sa()};
+$('ta').onclick=act;$('te').onclick=eat;$('tk').onclick=tgc;$('tb').onclick=pl;$('tm').onclick=menu;$('ti').onclick=()=>oc(-1);$('tt').onclick=tame;$('bx').onclick=exp;$('bi').onclick=()=>$('bf').click();$('bf').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(x=>{$('mm').textContent=t(imp(x)?'impok':'impbad')});e.target.value=''};
+addEventListener('keydown',e=>{K[e.code]=1;if(e.code=='Escape'&&CHO){cc();return}if(!run)return;if(e.code=='Space')e.preventDefault();
+if(e.code=='KeyF')eat();if(e.code=='KeyC')tgc();if(e.code=='KeyQ')sel=(sel+1)%5;if(e.code=='KeyI')oc(-1);if(e.code=='KeyT')tame();if(e.code=='KeyB')pl();if(e.code=='KeyM')mute=!mute;if(e.code=='Escape')menu();
+if(/^Digit[0-9]$/.test(e.code)&&$('cr').style.display=='flex')$('cr').children[+e.code[5]||10].click()});
+addEventListener('keyup',e=>K[e.code]=0);
+cv.addEventListener('mousedown',e=>{if(!run)return;aud();aim(e);if(e.button)pl();else{MD=1;act()}});
+cv.addEventListener('mousemove',e=>{if(MD&&run)aim(e)});
+addEventListener('mouseup',()=>MD=0);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('touchstart',e=>{e.preventDefault();if(!run)return;aud();for(const c of e.changedTouches){if(c.clientX<w/2&&!TS)TS={id:c.identifier,x:c.clientX,y:c.clientY};else{aim(c);act()}}},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();for(const c of e.changedTouches)if(TS&&c.identifier==TS.id)TJ={x:Math.max(-1,Math.min(1,(c.clientX-TS.x)/40)),y:Math.max(-1,Math.min(1,(c.clientY-TS.y)/40))}},{passive:false});
+const te=e=>{for(const c of e.changedTouches)if(TS&&c.identifier==TS.id){TS=null;TJ=null}};
+cv.addEventListener('touchend',te);cv.addEventListener('touchcancel',te);
+addEventListener('resize',rs);addEventListener('pagehide',sv);document.addEventListener('visibilitychange',()=>{if(document.hidden)sv()});
+try{[vm,vs]=JSON.parse(LS.wcv);$('vm').value=vm;$('vs').value=vs}catch(e){vm=.5;vs=.6}
+ld();tx();rs();requestAnimationFrame(fr);
+</script>
+<script>
+/* WILDCRAFT shop: data, rules and UI. Prices are examples; the project owner sets the real ones. */
+(()=>{
+'use strict';
+let TEST=/[?&]testpay=1/.test(location.search),fl='all',q='',msg='';
+const SD={
+ru:{shop:'Магазин',all:'Все',free:'Бесплатные',c:'За Wild Coins',g:'За Wild Gems',sp:'Специальные предложения',r:'Редкие',l:'Легендарные',q:'Поиск',buy:'Купить',own:'Куплено',nw:'Сначала создайте мир',low:'Не хватает',soon:'Оплата не подключена',test:'ТЕСТОВЫЙ РЕЖИМ: деньги не списываются',once:'один раз на сохранение',ok:'Готово! Предметы выданы',bonus:'бонус',rar:['Обычный','Необычный','Редкий','Эпический','Легендарный']},
+en:{shop:'Shop',all:'All',free:'Free',c:'For Wild Coins',g:'For Wild Gems',sp:'Special offers',r:'Rare',l:'Legendary',q:'Search',buy:'Buy',own:'Owned',nw:'Create a world first',low:'Not enough',soon:'Payment not connected',test:'TEST MODE: no money is charged',once:'once per save',ok:'Done! Items added',bonus:'bonus',rar:['Common','Uncommon','Rare','Epic','Legendary']}};
+for(const c in LOC){const f=LOC[c].s.split('|');SD[c]=Object.fromEntries(KEY_S.map((k,i)=>[k,f[i]]));SD[c].rar=f.slice(KEY_S.length)}
+const L=`Стартовый|Starter|🎒|wsb
+Новичка|Beginner|🌱|wsfa
+Выживания|Survival|🏕|bmeh
+Лесной|Forest|🌲|wbhl
+Каменный|Stone|⛰|spl
+Следопыта|Pathfinder|🧭|bmfp
+Строителя|Builder|🔨|wsl
+Охотника|Hunter|🏹|mhdb
+Шахтёра|Miner|⛏|sipe
+Костровой|Campfire|🔥|wse
+Лагерный|Camp|⛺|wble
+Пустынный|Desert|🏜|fbsp
+Снежный|Snow|❄|hmre
+Джунглей|Jungle|🌴|wfbm
+Воина|Warrior|⚔|dihr
+Кожевника|Tanner|🦌|hfmr
+Кузнеца|Smith|⚒|siap
+Сокровищ|Treasure|💰|cisb
+Болотный|Swamp|🐸|fbhm
+Вулканический|Volcanic|🌋|sipc
+Кристальный|Crystal|🔷|csie
+Разведчика|Scout|🔭|bmpe
+Редкий|Rare|🟦|cisd
+Тёмного леса|Dark Forest|🌑|whmr
+Руин|Ruins|🏛|sicp
+Большой охоты|Big Hunt|🦅|mhdr
+Лесоруба|Lumberjack|🪓|wafl
+Алхимика|Alchemist|⚗|bfmc
+Крепости|Fortress|🏰|swlr
+Рыцаря|Knight|🛡|ckr
+Горный|Mountain|🏔|sipa
+Странника|Wanderer|🗺|bmhe
+Мастера|Master|🎓|ipdr
+Эпический|Epic|🟪|ckri
+Теней|Shadow|🌘|dhrc
+Королевский|Royal|👑|ckrd
+Древний|Ancient|🗿|cipr
+Драконий|Dragon|🐉|ckdi
+Огненный|Blaze|☄|ckrp
+Громовой|Thunder|⚡|cdri
+Лунный|Moon|🌙|ckhr
+Звёздный|Star|⭐|ckpi
+Штормовой|Storm|🌪|cdrp
+Морской|Ocean|🌊|cbfr
+Легендарный|Legendary|🟨|ckrd
+Мифический|Mythic|🔮|ckri
+Бессмертных|Immortal|♾|ckrh
+Титана|Titan|🗡|ckdp
+Феникса|Phoenix|🦚|ckrb
+Лесного бога|Forest God|🧚|ckrw
+Короля пещер|Cave King|🦇|ckrs
+Хранителя|Guardian|🐺|ckrm
+Императорский|Imperial|🏯|ckrf
+Вселенский|Cosmic|🌌|ckre
+Ультимативный|Ultimate|🏆|ckrdpia`.split('\n').map(s=>s.split('|'));
+const IM={w:'wood',s:'stone',i:'iron',f:'fiber',c:'crys',b:'berry',m:'meat',h:'hide',a:'axe',p:'pick',d:'sword',k:'csw',r:'arm',l:'wall',e:'fire'};
+const qty=(c,r)=>'apdkr'.includes(c)?1:c=='l'?6+3*r:c=='e'?1+r:c=='c'?2+2*r:8+8*r;
+const PK=L.map(([ru,en,ic,cd],k)=>{const r=k/11|0;return{k,ru,en,ic,r,cur:k<33?'c':'g',once:!k||k%5==4,
+price:k<11?(k?15+k*10:0):k<22?150+(k-11)*25:k<33?400+(k-22)*50:k<44?25+(k-33)*10:150+(k-44)*40,it:[...cd].map(c=>[IM[c],qty(c,r)])}});
+const GP=[['Small','Малый',80,0,.99],['Starter','Стартовый',220,20,2.99],['Medium','Средний',480,60,5.99],['Large','Большой',1000,150,11.99],['Mega','Мега',2200,400,24.99],['Ultimate','Максимальный',5000,1200,49.99],['Special','Особый',1000,500,9.99,1]]
+.map(([en,ru,n,b,usd,o],j)=>({k:'g'+j,gem:1,ic:'💠',en,ru,n,b,usd,r:3,once:!!o}));
+const ALL=[...PK,...GP],s2=k=>SD[lang][k]||SD.en[k]||k;
+function info(p){const own=p.once&&PR.own[p.k];
+if(p.gem)return{nm:lang=='ru'?'Wild Gems: '+p.ru:p.en+' Gems Pack',ct:p.n+' Wild Gems'+(p.b?' + '+p.b+' '+s2('bonus'):''),pr:'$'+p.usd,lb:own?s2('own'):TEST?s2('buy'):s2('soon'),dis:own||!TEST};
+const w=p.cur=='c'?PR.coins:PR.gems;
+return{nm:lang=='ru'?'Набор: '+p.ru:p.en+' Pack',ct:p.it.map(([k,n])=>(EMO[k]||'')+' '+t(k)+' ×'+n).join(', '),pr:p.price?p.price+(p.cur=='c'?' 🪙':' 💎'):s2('free'),lb:own?s2('own'):w<p.price?s2('low'):s2('buy'),dis:own||w<p.price}}
+const vis=p=>(fl=='all'||(p.gem?fl=='sp'&&p.once:fl=='free'&&!p.price||fl=='c'&&p.cur=='c'&&p.price>0||fl=='g'&&p.cur=='g'||fl=='sp'&&p.once||fl=='r'&&(p.r==2||p.r==3)||fl=='l'&&p.r==4))&&(info(p).nm+info(p).ct).toLowerCase().includes(q);
+const card=p=>{const x=info(p);return'<div class="cd r'+p.r+'"><div class="ic">'+p.ic+'</div><b>'+x.nm+'</b>'+(p.gem?'':'<small>'+s2('rar')[p.r]+'</small>')+'<p>'+x.ct+(p.once?' · '+s2('once'):'')+'</p><div>'+x.pr+'</div><button data-k="'+p.k+'"'+(x.dis?' disabled':'')+'>'+x.lb+'</button></div>'};
+function rg(){$('sg').innerHTML=ALL.filter(vis).map(card).join('');$('sw').textContent='🪙 '+PR.coins+'  💎 '+PR.gems+(msg?' · '+msg:'')}
+function buy(k){const p=ALL.find(x=>x.k==k);if(!p||p.once&&PR.own[p.k])return;msg='';
+if(p.gem){if(!TEST)return;PR.gems+=p.n+p.b;PR.ord=(PR.ord||[]).concat({id:p.k,t:Date.now(),test:1}).slice(-50)}
+else if(!P)msg=s2('nw');
+else{const c=p.cur=='c'?'coins':'gems';if(PR[c]<p.price)return;PR[c]-=p.price;p.it.forEach(([a,n])=>add(a,n))}
+if(!msg){if(p.once)PR.own[p.k]=1;msg=s2('ok');sv();snd(660,.2,'triangle')}rg()}
+function open(){let o=document.getElementById('sh');
+if(!o){o=document.createElement('div');o.id='sh';o.className='ov';o.innerHTML='<div id="sb"><button id="sx">✕</button><b id="st"></b><select id="sf"></select><input id="sq"><span id="sw"></span></div><div id="ss"></div><div id="sg"></div>';document.body.appendChild(o);
+$('sx').onclick=()=>o.classList.add('h');$('sf').onchange=e=>{fl=e.target.value;rg()};$('sq').oninput=e=>{q=e.target.value.toLowerCase();rg()};$('sg').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)buy(b.dataset.k)}}
+o.classList.remove('h');$('st').textContent=s2('shop');$('sq').placeholder=s2('q');
+$('sf').innerHTML=['all','free','c','g','sp','r','l'].map(k=>'<option value="'+k+'"'+(k==fl?' selected':'')+'>'+s2(k)+'</option>').join('');$('ss').textContent=TEST?s2('test'):'';msg='';rg()}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#sh{justify-content:flex-start;overflow:auto;z-index:6;align-items:stretch;text-align:left}#sb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:sticky;top:0;background:#07110bf2;padding:8px;z-index:1}#ss{color:#ffb347;padding:0 8px}#sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;padding:8px}.cd{background:#1b140e;border:2px solid #6b5a3a;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}.cd button,#sx{min-width:0}.r1{border-color:#4fae5a}.r2{border-color:#3a8fd2}.r3{border-color:#a45ad8}.r4{border-color:#f0b23a}.ic{font-size:34px}#sh select,#sh input{font:inherit;padding:6px;border-radius:8px}'}));
+$('bs').onclick=()=>{aud();open()};
+window.SHOP={open,buy,ALL,setTest:v=>{TEST=v}};
+})();
+
+</script></body></html>
